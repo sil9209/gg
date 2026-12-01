@@ -19,7 +19,8 @@ function randomIndex(length) {
 }
 
 function snapshot(room, viewer, host) {
-  const now = Date.now();
+  const closed = room.revision < 0;
+  const now = closed ? -room.revision : Date.now();
   const elapsed = room.started === null ? null : now - room.started;
   const roster = JSON.parse(room.roster);
   const winners = room.winners ? JSON.parse(room.winners) : [];
@@ -29,6 +30,7 @@ function snapshot(room, viewer, host) {
     joined: roster.some(entry => entry.id === viewer),
     host: room.host === host,
     elapsed,
+    closed,
     revealed,
     revealedPrizes: PRIZES.slice(0, revealed.length),
     finishTimes: REVEALS.slice(0, revealed.length)
@@ -51,7 +53,7 @@ async function api(request, db, path) {
     ]);
     return json({id, host}, 201);
   }
-  const match = /^\/api\/rooms\/([a-f0-9]{32})(?:\/(join|start))?$/.exec(path);
+  const match = /^\/api\/rooms\/([a-f0-9]{32})(?:\/(join|start|close))?$/.exec(path);
   if (!match) return issue('방 링크를 확인해 주세요.', 404);
   const [, id, action] = match;
   const host = request.headers.get('X-Derby-Host');
@@ -61,6 +63,14 @@ async function api(request, db, path) {
   if (!room) return issue('방을 찾을 수 없어요. 초대 링크를 확인해 주세요.', 404);
   if (method === 'GET' && !action) return json(snapshot(room, viewer, host));
   if (method !== 'POST') return issue('지원하지 않는 요청입니다.', 405);
+  if (action === 'close') {
+    if (room.host !== host) return issue('방장만 게임을 종료할 수 있어요.', 403);
+    await db.prepare('UPDATE rooms SET revision = ? WHERE id = ? AND host = ? AND revision >= 0')
+      .bind(-Date.now(), id, host).run();
+    room = await read();
+    return room ? json(snapshot(room, viewer, host)) : issue('방을 찾을 수 없어요.', 404);
+  }
+  if (room.revision < 0) return issue('방장이 게임을 종료했습니다.', 409);
   if (action === 'start') {
     if (room.host !== host) return issue('방장만 경주를 시작할 수 있어요.', 403);
     if (room.started !== null) return json(snapshot(room, viewer, host));
@@ -68,9 +78,10 @@ async function api(request, db, path) {
       const pool = JSON.parse(room.roster).map(entry => entry.name);
       if (pool.length < 3) return issue('참가자 3명 이상이 입장해야 시작할 수 있어요.', 409);
       const winners = Array.from({length:3}, () => pool.splice(randomIndex(pool.length), 1)[0]);
-      const result = await db.prepare('UPDATE rooms SET started = ?, winners = ?, revision = revision + 1 WHERE id = ? AND revision = ? AND started IS NULL').bind(Date.now(), JSON.stringify(winners), id, room.revision).run();
+      const result = await db.prepare('UPDATE rooms SET started = ?, winners = ?, revision = revision + 1 WHERE id = ? AND revision = ? AND revision >= 0 AND started IS NULL').bind(Date.now(), JSON.stringify(winners), id, room.revision).run();
       room = await read();
       if (!room) return issue('방을 찾을 수 없어요.', 404);
+      if (room.revision < 0) return issue('방장이 게임을 종료했습니다.', 409);
       if (result.meta.changes || room.started !== null) return json(snapshot(room, viewer, host));
     }
     return issue('입장 중인 참가자가 있어요. 잠시 후 다시 시작해 주세요.', 409);
@@ -82,7 +93,7 @@ async function api(request, db, path) {
   const key = name.normalize('NFKC').toLowerCase();
   await db.prepare(`
     UPDATE rooms SET roster = json_insert(roster, '$[#]', json(?)), revision = revision + 1
-    WHERE id = ? AND expires > ? AND started IS NULL AND json_array_length(roster) < 100
+    WHERE id = ? AND expires > ? AND revision >= 0 AND started IS NULL AND json_array_length(roster) < 100
       AND NOT EXISTS (
         SELECT 1 FROM json_each(roster)
         WHERE json_extract(value, '$.id') = ? OR json_extract(value, '$.key') = ?
@@ -90,6 +101,7 @@ async function api(request, db, path) {
   `).bind(JSON.stringify({name, key, id:viewer}), id, Date.now(), viewer, key).run();
   room = await read();
   if (!room) return issue('방을 찾을 수 없어요.', 404);
+  if (room.revision < 0) return issue('방장이 게임을 종료했습니다.', 409);
   const roster = JSON.parse(room.roster);
   if (roster.some(entry => entry.id === viewer)) return json(snapshot(room, viewer, host));
   if (room.started !== null) return issue('경주가 시작돼서 입장이 마감됐어요.', 409);

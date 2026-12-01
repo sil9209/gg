@@ -63,9 +63,9 @@ function addRunner(name, index) {
 function render(next) {
   const previous = state;
   // A poll already in flight can finish after a join or start response.
-  if (previous && (next.participants.length < previous.participants.length
+  if (previous?.closed || (!next.closed && previous && (next.participants.length < previous.participants.length
     || (previous.joined && !next.joined)
-    || (previous.elapsed !== null && (next.elapsed === null || next.elapsed < previous.elapsed)))) return;
+    || (previous.elapsed !== null && (next.elapsed === null || next.elapsed < previous.elapsed))))) return;
   receivedAt = performance.now();
   state = next;
   next.finishTimes.forEach((finishAt,index) => {
@@ -84,12 +84,25 @@ function render(next) {
   next.participants.forEach((name, i) => {
     if (!runners.has(name)) addRunner(name, i);
   });
+  $('closeGame').hidden = !next.host || next.closed;
+  if (next.closed) {
+    $('join').hidden = true;
+    $('invite').hidden = true;
+    $('start').hidden = true;
+    $('closedNotice').hidden = false;
+    $('raceStatus').textContent = '방장이 게임을 종료했습니다.';
+    $('raceSignal').textContent = '게임 종료';
+    $('lanes').classList.remove('running');
+    next.revealed.forEach((_, index) => announceFinish(index));
+    stopped = true;
+    return;
+  }
   if (!running) {
     $('raceStatus').textContent = next.host ? '참가 인원을 확인한 후 경주를 시작하세요.' : next.joined ? '입장 완료. 방장이 경주를 시작할 때까지 기다려 주세요.' : '이름을 입력하면 추첨에 참여할 수 있어요.';
     return;
   }
   $('finishView').hidden = false;
-  if (next.revealed.length === 3) stopped = true;
+
 }
 
 function announceFinish(position) {
@@ -125,6 +138,7 @@ function showFinishLine(elapsed) {
 }
 
 function animate(now) {
+  if (state?.closed) return;
   if (state?.elapsed != null) {
     const elapsed = state.elapsed + now - receivedAt;
     const time = Math.max(0,elapsed-countdownLength);
@@ -169,7 +183,7 @@ async function poll() {
       return;
     }
   }
-  if (!stopped) setTimeout(poll, state?.elapsed != null ? 430 : 1250);
+  if (!stopped) setTimeout(poll, raceEnded ? 3000 : state?.elapsed != null ? 430 : 1250);
 }
 
 async function action(button, operation) {
@@ -197,6 +211,11 @@ $('join').addEventListener('submit', event => {
   action($('joinButton'), async () => render(await api('/join', 'POST', {name:$('name').value})));
 });
 $('start').addEventListener('click', () => action($('start'), async () => render(await api('/start','POST'))));
+$('closeGame').addEventListener('click', () => {
+  if (confirm('게임을 종료할까요? 이 방에서는 입장과 경주가 마감됩니다.')) {
+    action($('closeGame'), async () => render(await api('/close','POST')));
+  }
+});
 $('copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('link').value);
