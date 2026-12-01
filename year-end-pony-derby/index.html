@@ -10,15 +10,35 @@ header,.board-head,.board-status,.invite,form.lobby{display:flex;align-items:cen
 .race-hud{display:flex;align-items:center;gap:12px;margin:12px 0}.race-signal{font-size:.85rem;font-weight:800;color:var(--pine)}.race-meter{flex:1;height:4px;background:#e8eeec}.race-meter i{display:block;height:100%;background:#459780;transform-origin:left;transform:scaleX(0)}.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 16px}.lane,.finish-view{display:flex;align-items:center;gap:7px;min-width:0}.lane{border-bottom:1px solid var(--line);height:45px}.lane-number{font-size:.7rem;color:var(--muted)}.lane strong{flex:0 0 31%;font-size:.8rem;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.lane.won{background:#eff8f4}.track,.finish-track{flex:1;height:40px;min-width:46px;position:relative;background:linear-gradient(transparent 87%,#e3eae7 87% 90%,transparent 90%)}.track:after,.finish-track:after{content:"";position:absolute;inset:4px 1px 2px auto;width:7px;background:repeating-conic-gradient(#6c8079 0 25%,#fff 0 50%) 0/7px 7px}.runner,.finish-horse{position:absolute;z-index:1;bottom:0;left:0;width:56px;height:39px;object-fit:contain}.finish-view{padding:6px 12px;background:#f3f7f5;border-radius:9px;margin-bottom:9px}.finish-view b{font-size:.85rem;color:var(--pine)}.finish-track{height:54px}.finish-horse{width:80px;height:54px}.empty{grid-column:1/-1;padding:16px;text-align:center;color:var(--muted)}.error,.connection{color:#98392e}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
 @media(max-width:680px){main{padding:12px 15px 30px}.hero{padding:0;margin:12px 0 17px}.hero p{font-size:.78rem}.podium{gap:5px}.prize{padding:8px;border-radius:8px}.prize small{font-size:.75rem}.lanes{grid-template-columns:1fr;max-height:235px;overflow:auto}.lane{height:40px}#home{display:block}#create{margin-top:12px}.hero img{width:36%}}
 .model-preview{flex:none;text-align:center}.model-preview img{display:block;margin:auto}.model-preview button{font-size:.78rem;padding:5px 8px}@media(max-width:680px){.model-preview{width:38%}.model-preview img{width:100%}.model-preview button{font-size:.68rem}}
+
+#home.hero{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.03fr);gap:clamp(28px,5vw,72px);align-items:center;margin:clamp(24px,5vw,66px) 0;padding:0}
+#home .landing-copy{padding:clamp(8px,2.4vw,30px) 0}
+#home h1{font-size:clamp(2.55rem,6vw,5.4rem);word-break:keep-all;line-height:1.02;letter-spacing:-.1em}
+#home h1 span{font-size:clamp(.9rem,1.6vw,1.2rem);letter-spacing:-.02em;margin-bottom:14px}
+#home p{max-width:28em;margin:20px 0 26px;word-break:keep-all;line-height:1.65}
+#home #create{margin:0;min-height:48px;padding-inline:24px}
+#home .model-preview{width:100%;min-width:0;position:relative;display:grid;justify-items:center;isolation:isolate;background:radial-gradient(ellipse at 50% 63%,#e4eee8 0%,#f3f7f4 48%,#fbfcfb 76%);border:1px solid #e1e9e4;border-radius:23px;padding:clamp(10px,2vw,24px)}
+#home .model-preview:before{content:"";position:absolute;z-index:-1;inset:12% 16% 20%;border:1px solid #d5e1d9;border-radius:50%;transform:rotate(-15deg)}
+#home .model-preview img{width:100%;height:auto;aspect-ratio:420/290;filter:drop-shadow(0 12px 12px #36564730)}
+#home .model-preview button{position:relative;background:#fff;color:var(--pine);border-color:#d1ded6;padding:8px 12px;min-height:40px}
+.room-heading{margin:17px 0 12px;font-size:clamp(1.15rem,2.7vw,1.6rem);letter-spacing:-.04em}
+@media(max-width:680px){#home.hero{grid-template-columns:1fr;gap:20px;margin-top:24px}#home .landing-copy{padding:0}#home p{margin:12px 0 16px;font-size:.93rem}#home .model-preview img{max-width:360px}}
 </style>
 <main>
 <header><a href="/" class="home-link">송년회 경품 추첨</a><button id="fullscreen" type="button">전체화면</button></header>
-<section class="hero"><div><h1><span>오제배 송년회</span> 조랑말 더비</h1><p>함께 달리고, 3등부터 차례로 공개합니다.</p></div><div class="model-preview"><img id="mascot" alt="3D 조랑말"><button id="rotateMascot" type="button">조랑말 돌려 보기</button></div></section>
-<section class="board lobby" id="home">
-  <h2>경주 방 만들기</h2><p>방을 만든 뒤 초대 링크를 공유하세요. 참가자는 각자 이름을 입력해 입장할 수 있어요.</p>
-  <button id="create" class="primary" type="button">방 만들기</button>
+<section class="hero" id="home" aria-labelledby="landing-title">
+  <div class="landing-copy">
+    <h1 id="landing-title"><span>오제배 송년회</span>조랑말 더비</h1>
+    <p>방을 만들고 초대 링크를 공유하세요. 참가자들은 이름을 입력해 경주에 참여할 수 있어요.</p>
+    <button id="create" class="primary" type="button">방 만들기</button>
+  </div>
+  <div class="model-preview">
+    <img id="mascot" width="420" height="290" alt="3D 조랑말">
+    <button id="rotateMascot" type="button">조랑말 돌려 보기</button>
+  </div>
 </section>
 <div id="roomPanel" hidden>
+  <h1 class="room-heading">오제배 송년회 조랑말 더비</h1>
   <section class="podium" aria-label="당첨 순위">
   <div class="prize"><span>3등</span><strong>공개 대기</strong><small>상품 미공개</small></div>
   <div class="prize"><span>2등</span><strong>공개 대기</strong><small>상품 미공개</small></div>
