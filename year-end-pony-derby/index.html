@@ -9,10 +9,11 @@ header,.board-head,.board-status,.invite,form.lobby{display:flex;align-items:cen
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.prize{min-width:0;border:1px solid var(--line);border-radius:12px;background:white;padding:12px 15px}.prize span{font-weight:800;color:#42514f}.prize strong,.prize small{display:block;overflow-wrap:anywhere}.prize strong{font-size:clamp(1rem,2vw,1.45rem);margin:4px 0}.prize small{color:var(--muted)}.prize.revealed{border-color:#7fa89b;background:#f5faf8}.prize:last-child.revealed{border-color:#51917e}
 .race-hud{display:flex;align-items:center;gap:12px;margin:12px 0}.race-signal{font-size:.85rem;font-weight:800;color:var(--pine)}.race-meter{flex:1;height:4px;background:#e8eeec}.race-meter i{display:block;height:100%;background:#459780;transform-origin:left;transform:scaleX(0)}.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 16px}.lane,.finish-view{display:flex;align-items:center;gap:7px;min-width:0}.lane{border-bottom:1px solid var(--line);height:45px}.lane-number{font-size:.7rem;color:var(--muted)}.lane strong{flex:0 0 31%;font-size:.8rem;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.lane.won{background:#eff8f4}.track,.finish-track{flex:1;height:40px;min-width:46px;position:relative;background:linear-gradient(transparent 87%,#e3eae7 87% 90%,transparent 90%)}.track:after,.finish-track:after{content:"";position:absolute;inset:4px 1px 2px auto;width:7px;background:repeating-conic-gradient(#6c8079 0 25%,#fff 0 50%) 0/7px 7px}.runner,.finish-horse{position:absolute;z-index:1;bottom:0;left:0;width:56px;height:39px;object-fit:contain}.finish-view{padding:6px 12px;background:#f3f7f5;border-radius:9px;margin-bottom:9px}.finish-view b{font-size:.85rem;color:var(--pine)}.finish-track{height:54px}.finish-horse{width:80px;height:54px}.empty{grid-column:1/-1;padding:16px;text-align:center;color:var(--muted)}.error,.connection{color:#98392e}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
 @media(max-width:680px){main{padding:12px 15px 30px}.hero{padding:0;margin:12px 0 17px}.hero p{font-size:.78rem}.podium{gap:5px}.prize{padding:8px;border-radius:8px}.prize small{font-size:.75rem}.lanes{grid-template-columns:1fr;max-height:235px;overflow:auto}.lane{height:40px}#home{display:block}#create{margin-top:12px}.hero img{width:36%}}
+.model-preview{flex:none;text-align:center}.model-preview img{display:block;margin:auto}.model-preview button{font-size:.78rem;padding:5px 8px}@media(max-width:680px){.model-preview{width:38%}.model-preview img{width:100%}.model-preview button{font-size:.68rem}}
 </style>
 <main>
 <header><a href="/" class="home-link">송년회 경품 추첨</a><button id="fullscreen" type="button">전체화면</button></header>
-<section class="hero"><div><h1><span>오제배 송년회</span> 조랑말 더비</h1><p>함께 달리고, 3등부터 차례로 공개합니다.</p></div><img id="mascot" alt=""></section>
+<section class="hero"><div><h1><span>오제배 송년회</span> 조랑말 더비</h1><p>함께 달리고, 3등부터 차례로 공개합니다.</p></div><div class="model-preview"><img id="mascot" alt="3D 조랑말"><button id="rotateMascot" type="button">조랑말 돌려 보기</button></div></section>
 <section class="board lobby" id="home">
   <h2>경주 방 만들기</h2><p>방을 만든 뒤 초대 링크를 공유하세요. 참가자는 각자 이름을 입력해 입장할 수 있어요.</p>
   <button id="create" class="primary" type="button">방 만들기</button>
@@ -47,38 +48,83 @@ header,.board-head,.board-status,.invite,form.lobby{display:flex;align-items:cen
 <script>
 
 
-function pony(coat, mane, silk, stride=0) {
-  const sheet=document.createElement('canvas');
-  sheet.width=600; sheet.height=400;
-  const pen=sheet.getContext('2d'); pen.scale(3,3);
-  function fill(color,d){pen.fillStyle=color;pen.fill(new Path2D(d));}
-  function stroke(color,width,d){pen.lineCap='round';pen.lineJoin='round';pen.strokeStyle=color;pen.lineWidth=width;pen.stroke(new Path2D(d));}
-  function oval(color,x,y,rx,ry,tilt=0){pen.beginPath();pen.ellipse(x,y,rx,ry,tilt,0,Math.PI*2);pen.fillStyle=color;pen.fill();}
-  const feet=[[34,97,69,118,128,110,153,90],[49,119,87,105,145,95,124,118],[76,114,49,104,139,119,116,101],[85,105,36,112,115,109,147,100]][stride];
-  function leg(x,y,kx,ky,fx,fy,color){
-    stroke(color,9,`M${x} ${y} Q${kx} ${ky} ${fx} ${fy}`);
-    stroke('#46404a',6,`M${fx-1} ${fy} l4 1`);
+
+function pony(coat, mane, silk, stride=0, yaw=.40) {
+  const canvas=document.createElement('canvas');
+  canvas.width=420; canvas.height=290;
+  const ctx=canvas.getContext('2d');
+  const triangles=[];
+  const cos=Math.cos(yaw), sin=Math.sin(yaw);
+  function project(x,y,z) {
+    const depth=z*cos+x*sin;
+    return [210+(x*cos-z*sin)*64, 245-(y*.96-depth*.28)*64, depth*.96+y*.28];
   }
-  leg(74,83,68,102,feet[0],feet[1],mane);
-  leg(115,82,140,92,feet[4],feet[5],mane);
-  fill(mane,'M60 68 C43 50 26 59 20 73 C16 81 10 82 7 81 C11 92 25 94 37 83 C43 79 49 81 54 87 Z');
-  leg(71,86,69,103,feet[2],feet[3],coat);
-  leg(119,83,127,106,feet[6],feet[7],coat);
-  fill(coat,'M47 78 C47 63 61 54 80 56 C96 57 103 64 111 58 C120 51 116 36 129 29 C143 22 156 34 154 48 C153 63 143 80 129 89 C116 102 99 103 81 100 C60 99 47 94 47 78Z');
-  fill('#fff7e6','M52 74 Q58 60 74 61 Q82 61 86 65 Q82 73 76 73 Q69 70 66 78 Q63 82 57 81Z');
-  fill(silk,'M84 59 Q96 64 108 60 L106 77 Q95 84 83 76 Z');
-  stroke('#fff8e9',2.1,'M87 73 Q95 78 103 73');
-  fill(mane,'M133 31 C126 23 115 31 113 39 C109 37 100 41 101 49 C94 48 88 54 91 60 C100 58 104 65 111 63 C120 62 126 52 133 31Z');
-  fill(coat,'M122 37 Q116 23 121 11 Q132 12 137 27 Q143 25 148 28 Q150 16 159 14 Q163 21 157 34 C167 38 167 46 175 51 C188 58 185 73 173 78 C158 83 143 75 134 66 C122 62 116 50 122 37Z');
-  fill('#f4ccbb','M124 17 Q130 20 132 29 L126 28Z');
-  fill('#f4ccbb','M157 19 Q158 24 154 30 L152 27Z');
-  fill('#ffecdb','M157 55 C165 49 176 52 181 59 C187 72 176 78 166 77 C158 76 153 68 157 55Z');
-  fill(mane,'M119 35 C119 25 130 24 137 25 C146 20 156 28 158 36 Q152 34 147 39 Q145 32 141 33 C137 41 130 44 125 43 Q128 39 128 36Z');
-  oval('#352e36',151,47,3.4,4.2);oval('#fff',152,45.7,1,1);
-  oval('#9f756c',176,60,2.5,1.7,-.2);
-  oval('#dc9d8b',148,55,4,2,-.15);
-  stroke('#91695b',1.3,'M167 71 Q171 73 175 70');
-  return sheet.toDataURL();
+  function ellipsoid(center,radii,color,angle=0) {
+    const points=[];
+    const rgb=color.slice(1).match(/../g).map(channel=>parseInt(channel,16));
+    const segments=14, rings=9;
+    for(let row=0;row<=rings;row++) {
+      const polar=Math.PI*row/rings;
+      for(let col=0;col<segments;col++) {
+        const azimuth=2*Math.PI*col/segments;
+        const x=Math.sin(polar)*Math.cos(azimuth)*radii[0];
+        const y=Math.cos(polar)*radii[1];
+        const z=Math.sin(polar)*Math.sin(azimuth)*radii[2];
+        points.push(project(center[0]+x*Math.cos(angle)-y*Math.sin(angle),center[1]+x*Math.sin(angle)+y*Math.cos(angle),center[2]+z));
+      }
+    }
+    for(let row=0;row<rings;row++) {
+      for(let col=0;col<segments;col++) {
+        const next=(col+1)%segments;
+        const a=points[row*segments+col], b=points[row*segments+next];
+        const c=points[(row+1)*segments+next], d=points[(row+1)*segments+col];
+        face(a,b,c); face(a,c,d);
+      }
+    }
+    function face(a,b,c) {
+      const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);
+      const normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      if(normal[2]>=-0.001)return;
+      const shade=.61+.43*Math.max(0,(normal[0]*.38+normal[1]*.48-normal[2]*.79)/Math.hypot(...normal));
+      const fill='rgb('+rgb.map(channel=>Math.round(channel*shade)).join(',')+')';
+      triangles.push({points:[a,b,c],depth:(a[2]+b[2]+c[2])/3,fill});
+    }
+  }
+  function limb(x,y,z,footX,footY,color) {
+    const dx=footX-x, dy=footY-y;
+    ellipsoid([(x+footX)/2,(y+footY)/2,z],[.135,Math.hypot(dx,dy)*.58,.14],color,-Math.atan2(dx,dy));
+    ellipsoid([footX,footY,z],[.17,.125,.155],'#41343a');
+  }
+  for(const side of [-1,1]) {
+    const swing=Math.sin(stride*Math.PI/2+side*.85)*.40;
+    limb(-.78,1.43,side*.31,-.88+swing,.38+Math.max(0,swing*.72),coat);
+    limb(.65,1.44,side*.31,.69-swing,.38+Math.max(0,-swing*.72),coat);
+  }
+  ellipsoid([-1.20,1.60,0],[.52,.19,.19],mane,.65);
+  ellipsoid([-.14,1.60,0],[1.13,.61,.53],coat);
+  ellipsoid([-.27,2.02,0],[.49,.19,.5],silk);
+  ellipsoid([.62,1.97,0],[.44,.74,.38],coat,-.43);
+  ellipsoid([.52,2.28,0],[.33,.55,.37],mane,-.50);
+  ellipsoid([1.04,2.52,0],[.58,.48,.42],coat,-.23);
+  ellipsoid([1.45,2.35,0],[.36,.27,.33],'#f5d5b7');
+  for(const side of [-1,1]) {
+    ellipsoid([.92,2.97,side*.24],[.13,.34,.13],coat,-.18);
+    ellipsoid([1.00,3.00,side*.24],[.065,.21,.08],'#d99e94',-.18);
+    ellipsoid([1.24,2.64,side*.37],[.10,.12,.064],'#302330');
+    ellipsoid([1.25,2.68,side*.421],[.029,.032,.020],'#ffffff');
+    ellipsoid([1.62,2.39,side*.21],[.043,.044,.048],'#ba9083');
+  }
+  ellipsoid([1.02,2.91,0],[.37,.12,.35],mane,-.22);
+  triangles.sort((a,b)=>a.depth-b.depth);
+  for(const triangle of triangles) {
+    ctx.beginPath();
+    triangle.points.forEach(([x,y],index)=>index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+    ctx.closePath();
+    ctx.fillStyle=ctx.strokeStyle=triangle.fill;
+    ctx.lineWidth=.65;
+    ctx.stroke(); ctx.fill();
+  }
+  return canvas.toDataURL();
 }
 const coats = [
   ['#df9a5d','#58392b','#7faca0'],
@@ -90,7 +136,12 @@ const coats = [
 const sprites = coats.map(colors => pony(...colors));
 const gait = coats.map(colors => [0,1,2,3].map(step => pony(...colors, step)));
 
-document.getElementById('mascot').src = pony('#dfa879','#654637','#297763',1);
+const mascot=document.getElementById('mascot');
+let mascotAngle=.46;
+function drawMascot(){mascot.src=pony('#dfa879','#654637','#297763',1,mascotAngle);}
+drawMascot();
+const rotateMascot=document.getElementById('rotateMascot');
+rotateMascot.addEventListener('click',()=>{mascotAngle+=Math.PI/5;drawMascot();});
 /* CLIENT */
 </script>
 </html>
