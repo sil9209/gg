@@ -23,16 +23,34 @@ header,.board-head,.board-status,.invite,form.lobby{display:flex;align-items:cen
 #home .model-preview button{position:relative;background:#fff;color:var(--pine);border-color:#d1ded6;padding:8px 12px;min-height:40px}
 .room-heading{margin:17px 0 12px;font-size:clamp(1.15rem,2.7vw,1.6rem);letter-spacing:-.04em}
 @media(max-width:680px){#home.hero{grid-template-columns:1fr;gap:20px;margin-top:24px}#home .landing-copy{padding:0}#home p{margin:12px 0 16px;font-size:.93rem}#home .model-preview img{max-width:360px}}
+
+#home.hero{position:relative;isolation:isolate;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:0;min-height:clamp(460px,52vw,660px);margin:12px 0 0;border-bottom:1px solid var(--line)}
+#home .landing-copy{position:relative;z-index:2;padding:38px 0 48px}
+#home h1{font-size:clamp(3.8rem,9vw,8rem);line-height:.95;letter-spacing:-.095em}
+#home h1 span{font-size:clamp(.95rem,1.6vw,1.15rem);margin-bottom:.95rem}
+#home h1 em{display:block;font-style:normal;color:#185e51;margin-top:.05em}
+#home p{max-width:22em;margin:23px 0 20px}
+#home #create{min-height:52px;border-radius:4px;box-shadow:4px 4px 0 #cde4d9}
+#home .model-preview{align-self:stretch;display:flex;align-items:center;justify-content:center;flex-direction:column;border:none;border-radius:0;padding:0;background:none}
+#home .model-preview::before{inset:12% -1% 13% 0;transform:none;border:none;background:radial-gradient(ellipse at 55% 50%,#c9e4d6 0 35%,#edf6f1 35.4% 62%,transparent 62.5%);border-radius:0}
+#home .track-art{position:absolute;z-index:-1;inset:40% -4% 11% -10%;transform:skewY(-15deg);border-block:2px solid #276552;background:repeating-linear-gradient(0deg,transparent 0 29px,#528f7c32 29px 31px),linear-gradient(90deg,#eff6f100,#b9dccc 66%,#dceee5);clip-path:polygon(9% 0,100% 0,100% 100%,0 100%)}
+#home .track-art::after{content:"";position:absolute;inset:0 7% 0 auto;width:22px;background:repeating-conic-gradient(#256653 0 25%,#f7fbf7 0 50%) 0 / 22px 22px}
+#home .model-preview img{position:relative;width:110%;max-width:none;margin:-12px -5% -12px;filter:drop-shadow(9px 20px 15px #123a3054);animation:landing-run 1.05s cubic-bezier(.19,.7,.27,1) both}
+#home .model-preview button{align-self:flex-end;margin-right:6%;box-shadow:0 3px 0 #cfe4d8;border-radius:4px}
+@keyframes landing-run{0%{opacity:0;transform:translate(-17%,10%) scale(.8) rotate(-9deg)}68%{opacity:1;transform:translate(3%,-3%) scale(1.03) rotate(-3deg)}100%{opacity:1;transform:none}}
+@media(max-width:680px){#home.hero{grid-template-columns:1fr;min-height:0;margin:4px 0 0}#home .landing-copy{padding:22px 0 0}#home h1{font-size:clamp(3rem,13vw,5.4rem)}#home h1 em{display:inline}#home p{margin:12px 0}#home #create{min-height:44px}#home .model-preview{margin-top:0;padding-bottom:14px}#home .model-preview img{width:96%;max-width:420px;margin:-4px auto -5px}#home .track-art{inset:40% 0 18% 0}#home .model-preview button{margin-right:3%}}
+@media(prefers-reduced-motion:reduce){#home .model-preview img{animation:none}}
 </style>
 <main>
 <header><a href="/" class="home-link">송년회 경품 추첨</a><button id="fullscreen" type="button">전체화면</button></header>
 <section class="hero" id="home" aria-labelledby="landing-title">
   <div class="landing-copy">
-    <h1 id="landing-title"><span>오제배 송년회</span>조랑말 더비</h1>
+    <h1 id="landing-title"><span>오제배 송년회</span>조랑말 <em>더비</em></h1>
     <p>방을 만들고 초대 링크를 공유하세요. 참가자들은 이름을 입력해 경주에 참여할 수 있어요.</p>
     <button id="create" class="primary" type="button">방 만들기</button>
   </div>
   <div class="model-preview">
+    <div class="track-art" aria-hidden="true"></div>
     <img id="mascot" width="420" height="290" alt="3D 조랑말">
     <button id="rotateMascot" type="button">조랑말 돌려 보기</button>
   </div>
