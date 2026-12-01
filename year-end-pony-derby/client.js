@@ -45,7 +45,11 @@ function addRunner(name, index) {
   img.alt = '';
   img.src = sprites[index % sprites.length];
   track.append(img);
-  lane.append(label, track);
+  const number = document.createElement('span');
+  number.className = 'lane-number';
+  number.setAttribute('aria-hidden', 'true');
+  number.textContent = String(index + 1).padStart(2, '0');
+  lane.append(number, label, track);
   $('lanes').append(lane);
   runners.set(name,{lane, track, img, index});
 }
@@ -75,14 +79,18 @@ function render(next) {
   }
   next.revealed.forEach((name, i) => {
     slots[i].querySelector('strong').textContent = name;
+    const prizeLabel = slots[i].querySelector('small');
+    if (prizeLabel) prizeLabel.textContent = next.revealedPrizes[i];
     slots[i].classList.add('revealed');
     runners.get(name).lane.classList.add('won');
   });
   if (next.revealed.length > (previous?.revealed.length ?? 0)) {
-    $('announcement').textContent = next.revealed.map((name,i) => `${3-i}등 ${name}`).join(', ');
+    $('announcement').textContent = next.revealed.map((name,i) => `${3-i}등 ${name}, ${next.revealedPrizes[i]}`).join(', ');
   }
   if (next.revealed.length === 3) {
     $('raceStatus').textContent = '추첨이 끝났습니다. 당첨을 축하합니다!';
+    $('raceSignal').textContent = '경주 종료';
+    $('raceMeter').style.transform = 'scaleX(1)';
     stopped = true;
   }
 }
@@ -91,12 +99,18 @@ function animate(now) {
   if (state?.elapsed !== null && state?.elapsed !== undefined) {
     const elapsed = state.elapsed + now - receivedAt;
     if (!stopped) {
-      $('raceStatus').textContent = elapsed < 3000 ? `출발까지 ${Math.ceil((3000-elapsed)/1000)}초` : '경주 중 · 3등부터 공개합니다';
+      const countdown = elapsed < 3000;
+      const revealed = state.revealed.length;
+      $('raceSignal').textContent = countdown ? `출발까지 ${Math.ceil((3000-elapsed)/1000)}초` : revealed ? `${4-revealed}등 결승선 통과` : '경주 중';
+      $('raceStatus').textContent = countdown ? '출발 게이트가 열립니다.' : revealed ? `${3-revealed}등 발표를 기다려 주세요.` : '결승선에 도착하는 순위부터 공개합니다.';
+      $('raceMeter').style.transform = `scaleX(${Math.max(0,Math.min(1,(elapsed-3000)/9200))})`;
     }
     $('lanes').classList.toggle('running', !quiet && elapsed >= 3000 && !stopped);
     runners.forEach(({track,img,index},name) => {
       const time = Math.max(0, elapsed - 3000);
-      const waiting = Math.min(.9, time / 10900 * (.64 + index % 11 / 40) + Math.sin(time / 420 + index) * Math.min(.055, time / 15000));
+      const pace = .45 + (index * 17 % 29) / 52;
+      const surge = Math.sin(time / (440 + index % 6 * 70) + index) * Math.min(.09, time / 13000);
+      const waiting = Math.max(0, Math.min(.88, time / 8600 * pace + surge));
       const fraction = state.revealed.includes(name) ? 1 : quiet ? 0 : waiting;
       img.style.transform = `translateX(${Math.max(0, track.clientWidth-img.offsetWidth)*fraction}px)`;
     });
