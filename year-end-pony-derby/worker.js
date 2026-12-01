@@ -1,4 +1,4 @@
-const REVEALS = [7600, 9900, 12200];
+const REVEALS = [23000, 24500, 26000];
 const PRIZES = ['실장님의 사랑', '그룹장님의 사랑', '대표님의 사랑'];
 const lifetime = 48 * 60 * 60 * 1000;
 const token = () => crypto.randomUUID().replaceAll('-', '');
@@ -30,7 +30,8 @@ function snapshot(room, viewer, host) {
     host: room.host === host,
     elapsed,
     revealed,
-    revealedPrizes: PRIZES.slice(0, revealed.length)
+    revealedPrizes: PRIZES.slice(0, revealed.length),
+    finishTimes: REVEALS.slice(0, revealed.length)
   };
 }
 

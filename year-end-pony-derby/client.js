@@ -15,6 +15,12 @@ let state = null;
 let receivedAt = 0;
 let busy = false;
 let stopped = false;
+let displayed = 0;
+let raceEnded = false;
+const finishBeginnings = [];
+const countdownLength = 3000;
+const raceLength = 20000;
+const finishMotion = 620;
 
 async function api(suffix = '', method = 'GET', body) {
   const headers = {};
@@ -62,6 +68,11 @@ function render(next) {
     || (previous.elapsed !== null && (next.elapsed === null || next.elapsed < previous.elapsed)))) return;
   receivedAt = performance.now();
   state = next;
+  next.finishTimes.forEach((finishAt,index) => {
+    if (finishBeginnings[index] === undefined) {
+      finishBeginnings[index] = next.elapsed - finishAt < 1400 ? Math.max(finishAt,next.elapsed) : finishAt;
+    }
+  });
   const running = next.elapsed !== null;
   $('join').hidden = next.joined || running;
   $('hostControls').hidden = !next.host;
@@ -77,45 +88,72 @@ function render(next) {
     $('raceStatus').textContent = next.host ? '참가 인원을 확인한 후 경주를 시작하세요.' : next.joined ? '입장 완료. 방장이 경주를 시작할 때까지 기다려 주세요.' : '이름을 입력하면 추첨에 참여할 수 있어요.';
     return;
   }
-  next.revealed.forEach((name, i) => {
-    slots[i].querySelector('strong').textContent = name;
-    const prizeLabel = slots[i].querySelector('small');
-    if (prizeLabel) prizeLabel.textContent = next.revealedPrizes[i];
-    slots[i].classList.add('revealed');
-    runners.get(name).lane.classList.add('won');
-  });
-  if (next.revealed.length > (previous?.revealed.length ?? 0)) {
-    $('announcement').textContent = next.revealed.map((name,i) => `${3-i}등 ${name}, ${next.revealedPrizes[i]}`).join(', ');
-  }
-  if (next.revealed.length === 3) {
-    $('raceStatus').textContent = '추첨이 끝났습니다. 당첨을 축하합니다!';
-    $('raceSignal').textContent = '경주 종료';
-    $('raceMeter').style.transform = 'scaleX(1)';
-    stopped = true;
+  $('finishView').hidden = false;
+  if (next.revealed.length === 3) stopped = true;
+}
+
+function announceFinish(position) {
+  const name = state.revealed[position];
+  const prize = state.revealedPrizes[position];
+  slots[position].querySelector('strong').textContent = name;
+  slots[position].querySelector('small').textContent = prize;
+  slots[position].classList.add('revealed');
+  runners.get(name).lane.classList.add('won');
+  $('announcement').textContent = `${3-position}등 ${name}, ${prize}`;
+}
+
+function showFinishLine(elapsed) {
+  if (!state.revealed.length) return;
+  const last = state.revealed.length - 1;
+  const finishAt = finishBeginnings[last];
+  const progress = quiet ? 1 : Math.max(0,Math.min(1,(elapsed-finishAt)/finishMotion));
+  const winner = runners.get(state.revealed[last]);
+  const horse = $('finishHorse');
+  const track = $('finishTrack');
+  const color = winner.index % gait.length;
+  const striding = progress < 1 ? Math.floor(elapsed/85) % 4 : 0;
+  horse.hidden = false;
+  const frame = gait[color][striding];
+  if (horse.src !== frame) horse.src = frame;
+  const distance = Math.max(0,track.clientWidth-horse.offsetWidth);
+  horse.style.transform = `translateX(${distance*(.30+.70*progress)}px)`;
+  track.classList.toggle('flash',progress === 1);
+  $('finishLabel').textContent = progress === 1 ? `${3-last}등 통과` : `${3-last}등 결승 직전`;
+  while (displayed < state.revealed.length && (quiet || elapsed >= finishBeginnings[displayed]+finishMotion)) {
+    announceFinish(displayed++);
   }
 }
 
 function animate(now) {
-  if (state?.elapsed !== null && state?.elapsed !== undefined) {
+  if (state?.elapsed != null) {
     const elapsed = state.elapsed + now - receivedAt;
-    if (!stopped) {
-      const countdown = elapsed < 3000;
-      const revealed = state.revealed.length;
-      $('raceSignal').textContent = countdown ? `출발까지 ${Math.ceil((3000-elapsed)/1000)}초` : revealed ? `${4-revealed}등 결승선 통과` : '경주 중';
-      $('raceStatus').textContent = countdown ? '출발 게이트가 열립니다.' : revealed ? `${3-revealed}등 발표를 기다려 주세요.` : '결승선에 도착하는 순위부터 공개합니다.';
-      $('raceMeter').style.transform = `scaleX(${Math.max(0,Math.min(1,(elapsed-3000)/9200))})`;
-    }
-    $('lanes').classList.toggle('running', !quiet && elapsed >= 3000 && !stopped);
+    const time = Math.max(0,elapsed-countdownLength);
+    showFinishLine(elapsed);
+    raceEnded = displayed === 3;
+    const countdown = elapsed < countdownLength;
+    const signal = raceEnded ? '경주 종료' : countdown ? `출발까지 ${Math.ceil((countdownLength-elapsed)/1000)}초` : time < raceLength ? `경주 중 · ${Math.min(20,Math.ceil((raceLength-time)/1000))}초` : '결승선 진입';
+    if ($('raceSignal').textContent !== signal) $('raceSignal').textContent = signal;
+    const status = raceEnded ? '추첨이 끝났습니다. 당첨을 축하합니다!' : countdown ? '출발 게이트에서 대기 중입니다.' : displayed ? `${4-displayed}등이 결승선을 통과했습니다.` : '조랑말들이 결승선을 향해 달립니다.';
+    if ($('raceStatus').textContent !== status) $('raceStatus').textContent = status;
+    $('raceMeter').style.transform = `scaleX(${Math.min(1,time/raceLength)})`;
+    $('lanes').classList.toggle('running',!quiet && !countdown && !raceEnded);
     runners.forEach(({track,img,index},name) => {
-      const time = Math.max(0, elapsed - 3000);
-      const pace = .45 + (index * 17 % 29) / 52;
-      const surge = Math.sin(time / (440 + index % 6 * 70) + index) * Math.min(.09, time / 13000);
-      const waiting = Math.max(0, Math.min(.88, time / 8600 * pace + surge));
-      const fraction = state.revealed.includes(name) ? 1 : quiet ? 0 : waiting;
-      img.style.transform = `translateX(${Math.max(0, track.clientWidth-img.offsetWidth)*fraction}px)`;
+      const progress = Math.min(1,time/raceLength);
+      const phase = index * 2.39;
+      const pace = .54 + (index * 17 % 29)/140;
+      const surge = Math.sin(time/1120+phase)*.145 + Math.sin(time/530+phase)*.039;
+      const baseline = Math.max(0,Math.min(.86,progress*pace+surge*Math.min(1,progress*5)));
+      const winnerIndex = state.revealed.indexOf(name);
+      const finishing = winnerIndex < 0 ? 0 : quiet ? 1 : Math.max(0,Math.min(1,(elapsed-finishBeginnings[winnerIndex])/finishMotion));
+      const fraction = winnerIndex >= 0 ? baseline+(1-baseline)*finishing : quiet ? 0 : baseline;
+      const distance = Math.max(0,track.clientWidth-img.offsetWidth);
+      img.style.transform = `translateX(${distance*fraction}px)`;
+      const raceStep = !quiet && time && !raceEnded && finishing < 1 ? Math.floor(time/100+index)%4 : 0;
+      const frame = gait[index % gait.length][raceStep];
+      if (img.src !== frame) img.src = frame;
     });
   }
-  if (!stopped) requestAnimationFrame(animate);
+  if (!raceEnded && !(stopped && state?.elapsed == null)) requestAnimationFrame(animate);
 }
 
 async function poll() {
@@ -131,7 +169,7 @@ async function poll() {
       return;
     }
   }
-  if (!stopped) setTimeout(poll, state?.elapsed != null ? 650 : 1600);
+  if (!stopped) setTimeout(poll, state?.elapsed != null ? 430 : 1250);
 }
 
 async function action(button, operation) {

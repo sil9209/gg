@@ -13,6 +13,10 @@
 .lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 8px}.empty{grid-column:1/-1;text-align:center;padding:11px;color:var(--muted)}.lane{height:39px;display:flex;align-items:center;gap:4px;padding:0 4px;min-width:0;border:1px solid #855749;border-radius:6px;background:#48312c}.lane:nth-child(even){background:#533931}.lane.won{border-color:var(--gold);background:#66502e}.lane strong{font-size:.76rem;flex:0 0 40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lane-number{font-variant-numeric:tabular-nums;color:#ffdaa5;font-size:.66rem}.track{height:29px;position:relative;flex:1;min-width:36px;background:linear-gradient(transparent 78%,#eab08980 78% 82%,transparent 82%);border-left:1px dashed #d4ab83b0}.track:after{content:"";position:absolute;right:0;top:0;width:6px;height:100%;background:repeating-conic-gradient(#f9dfbb 0 25%,#4f3932 0 50%) 0/6px 6px;opacity:.8;pointer-events:none}.runner{position:absolute;z-index:1;left:0;top:0;width:31px;height:27px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(-2px 2px 1px #271812)}.running .runner{animation:gallop .22s infinite alternate ease-in-out}.lane.won .runner{animation:none;transition:transform .28s ease-out}@keyframes gallop{to{translate:0 -3px;rotate:-5deg}}
 .error,.connection{color:#ffb2a4;margin-top:9px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
 @media(max-width:1050px){.lanes{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:680px){main{padding-inline:10px}.hero{min-height:126px}.hero p{font-size:.86rem}.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}.board{padding:10px}.lane strong{font-size:.7rem}.lane-number{display:none}}@media(prefers-reduced-motion:reduce){.running .runner,.prize.revealed{animation:none}.lane.won .runner{transition:none}}
+
+.finish-view{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;margin:1px 0 10px;padding:7px 9px;border:1px solid #946656;border-radius:8px;background:#644238}
+.finish-view b{font-size:.76rem;color:#fff1d8;white-space:nowrap}.finish-track{position:relative;min-height:42px;border-bottom:2px solid #c28a70;background:repeating-linear-gradient(90deg,transparent 0 38px,#dbab8f50 39px 41px,transparent 41px 52px)}.finish-track::after{content:"";position:absolute;inset:0 0 0 auto;width:12px;background:repeating-conic-gradient(#f9dfbb 0 25%,#4f3932 0 50%) 0/12px 12px}.finish-horse{position:absolute;z-index:1;left:0;bottom:1px;width:62px;height:42px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px 1px #22120c)}.finish-track.flash::after{background-color:#ffd482;filter:brightness(1.55)}
+@media(max-width:680px){.lanes{grid-template-columns:minmax(0,1fr);max-height:240px;overflow:auto;overscroll-behavior:contain;padding-right:3px}.lane strong{flex-basis:30%;font-size:.82rem}.lane-number{display:block}.lane{height:34px}.track{height:27px}.runner{height:26px}.prize{min-height:96px}.hero{padding-block:14px 25px}.race-hud{margin-top:8px}}
 </style>
 <main>
 <header><a href="/" class="home-link">송년회 경품 추첨</a><button id="fullscreen" type="button">전체화면</button></header>
@@ -32,7 +36,8 @@
   <section class="board" aria-labelledby="trackHeading">
     <div class="board-head"><div><div class="board-status"><h2 id="trackHeading">경주 트랙</h2><span id="count"></span></div><p id="raceStatus">방에 연결하고 있어요.</p></div><button id="start" class="primary" type="button" hidden>경주 시작</button></div>
     <div class="race-hud"><span class="race-signal" id="raceSignal">출발 대기</span><div class="race-meter" aria-hidden="true"><i id="raceMeter"></i></div></div>
-    <div id="lanes" class="lanes"><p id="empty" class="empty">참가자를 기다리고 있어요.</p></div>
+    <div class="finish-view" id="finishView" hidden><b id="finishLabel">결승선</b><div id="finishTrack" class="finish-track"><img id="finishHorse" class="finish-horse" alt="" hidden></div></div>
+    <div id="lanes" class="lanes" tabindex="0" aria-label="참가자 경주 트랙"><p id="empty" class="empty">참가자를 기다리고 있어요.</p></div>
   </section>
   <div class="board lobby" id="hostControls" hidden>
     <h2>방장 화면</h2><div class="invite" id="invite" hidden><label for="link">참가자 초대 링크<input id="link" type="url" readonly></label><button id="copy" type="button">링크 복사</button></div>
@@ -47,7 +52,7 @@
 <p id="error" class="error" role="alert" hidden></p>
 </main>
 <script>
-function pony(coat, mane, blanket) {
+function pony(coat, mane, blanket, stride = 0) {
   const canvas = document.createElement('canvas');
   canvas.width = 48;
   canvas.height = 34;
@@ -67,10 +72,12 @@ function pony(coat, mane, blanket) {
   shape(mane, [[12,15],[7,13],[3,17],[1,26],[6,24],[10,19],[15,20]]);
   shape(mane, [[26,16],[29,7],[34,5],[39,9],[35,21]]);
   shape(coat, [[10,17],[14,14],[26,15],[31,11],[32,5],[35,8],[38,3],[40,9],[43,11],[43,14],[47,16],[47,21],[43,23],[36,21],[32,26],[25,27],[22,25],[16,25],[13,27],[9,23]]);
-  shape(coat, [[12,23],[17,24],[15,29],[18,32],[14,34],[10,30]]);
-  shape(coat, [[26,23],[32,23],[33,28],[38,30],[37,33],[30,31]]);
-  block(mane, 14,31,4,2);
-  block(mane, 35,30,4,3);
+  const hind = [14, 9, 18, 12][stride];
+  const fore = [35, 37, 27, 31][stride];
+  shape(coat, [[12,23],[17,24],[hind+5,29],[hind+4,33],[hind,33],[hind,29]]);
+  shape(coat, [[26,23],[32,23],[fore+2,29],[fore+4,32],[fore,32],[fore-2,28]]);
+  block(mane,hind,31,4,2);
+  block(mane,fore,30,4,2);
   block(blanket, 15,15,10,8);
   block('#fff0c7',17,16,6,2);
   block('#243b32',39,12,2,2);
@@ -78,13 +85,15 @@ function pony(coat, mane, blanket) {
   return canvas.toDataURL();
 }
 
-const sprites = [
-  pony('#df9a5d','#58392b','#7faca0'),
-  pony('#edc483','#86583a','#b64734'),
-  pony('#e9e0ce','#716659','#315e80'),
-  pony('#ae6248','#502f34','#efd193'),
-  pony('#c6a4ae','#594254','#337362')
+const coats = [
+  ['#df9a5d','#58392b','#7faca0'],
+  ['#edc483','#86583a','#b64734'],
+  ['#e9e0ce','#716659','#315e80'],
+  ['#ae6248','#502f34','#efd193'],
+  ['#c6a4ae','#594254','#337362']
 ];
+const sprites = coats.map(colors => pony(...colors));
+const gait = coats.map(colors => [0,1,2,3].map(step => pony(...colors, step)));
 
 document.getElementById('mascot').src = sprites[1];
 /* CLIENT */
