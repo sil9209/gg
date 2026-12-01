@@ -30,6 +30,7 @@ function snapshot(room, viewer, host) {
     joined: roster.some(entry => entry.id === viewer),
     host: room.host === host,
     elapsed,
+    round: room.started,
     closed,
     revealed,
     revealedPrizes: PRIZES.slice(0, revealed.length),
@@ -53,7 +54,7 @@ async function api(request, db, path) {
     ]);
     return json({id, host}, 201);
   }
-  const match = /^\/api\/rooms\/([a-f0-9]{32})(?:\/(join|start|close))?$/.exec(path);
+  const match = /^\/api\/rooms\/([a-f0-9]{32})(?:\/(join|start|close|restart))?$/.exec(path);
   if (!match) return issue('방 링크를 확인해 주세요.', 404);
   const [, id, action] = match;
   const host = request.headers.get('X-Derby-Host');
@@ -67,6 +68,23 @@ async function api(request, db, path) {
     if (room.host !== host) return issue('방장만 게임을 종료할 수 있어요.', 403);
     await db.prepare('UPDATE rooms SET revision = ? WHERE id = ? AND host = ? AND revision >= 0')
       .bind(-Date.now(), id, host).run();
+    room = await read();
+    return room ? json(snapshot(room, viewer, host)) : issue('방을 찾을 수 없어요.', 404);
+  }
+  if (action === 'restart') {
+    if (room.host !== host) return issue('방장만 재시작할 수 있어요.', 403);
+    const payload = await request.json().catch(() => null);
+    if (!payload || payload.round !== room.started) return issue('이미 새 경주가 시작됐어요.', 409);
+    const now = Date.now();
+    if (room.revision >= 0 && (room.started === null || now - room.started < REVEALS[2] + 620)) {
+      return issue('경주 종료 후 재시작할 수 있어요.', 409);
+    }
+    const pool = JSON.parse(room.roster).map(entry => entry.name);
+    if (pool.length < 3) return issue('참가자가 3명 이상이어야 재시작할 수 있어요.', 409);
+    const winners = Array.from({length:3}, () => pool.splice(randomIndex(pool.length), 1)[0]);
+    const result = await db.prepare('UPDATE rooms SET started = ?, winners = ?, revision = 0 WHERE id = ? AND revision = ? AND started IS ?')
+      .bind(now, JSON.stringify(winners), id, room.revision, room.started).run();
+    if (!result.meta.changes) return issue('방 상태가 바뀌었어요. 다시 확인해 주세요.', 409);
     room = await read();
     return room ? json(snapshot(room, viewer, host)) : issue('방을 찾을 수 없어요.', 404);
   }

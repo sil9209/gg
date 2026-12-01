@@ -15,6 +15,7 @@ let state = null;
 let receivedAt = 0;
 let busy = false;
 let stopped = false;
+let animationFrame;
 let displayed = 0;
 let raceEnded = false;
 const finishBeginnings = [];
@@ -62,10 +63,33 @@ function addRunner(name, index) {
 
 function render(next) {
   const previous = state;
-  // A poll already in flight can finish after a join or start response.
-  if (previous?.closed || (!next.closed && previous && (next.participants.length < previous.participants.length
+  if (previous && (next.round ?? 0) < (previous.round ?? 0)) return;
+  const newRound = next.round !== previous?.round;
+  if (!newRound && previous && (previous.closed || (!next.closed && (
+    next.participants.length < previous.participants.length
     || (previous.joined && !next.joined)
-    || (previous.elapsed !== null && (next.elapsed === null || next.elapsed < previous.elapsed))))) return;
+    || next.elapsed < previous.elapsed)))) return;
+  if (newRound) {
+    displayed = 0;
+    raceEnded = false;
+    finishBeginnings.length = 0;
+    $('finishHorse').hidden = true;
+    $('finishTrack').classList.remove('flash');
+    $('finishLabel').textContent = '결승선';
+    $('announcement').textContent = '';
+    slots.forEach(slot => {
+      slot.classList.remove('revealed');
+      slot.querySelector('strong').textContent = '공개 대기';
+      slot.querySelector('small').textContent = '상품 미공개';
+    });
+    runners.forEach(({lane,img,index}) => {
+      lane.classList.remove('won');
+      img.style.transform = '';
+      img.src = sprites[index % sprites.length];
+    });
+    cancelAnimationFrame(animationFrame);
+    animationFrame = requestAnimationFrame(animate);
+  }
   receivedAt = performance.now();
   state = next;
   next.finishTimes.forEach((finishAt,index) => {
@@ -85,6 +109,8 @@ function render(next) {
     if (!runners.has(name)) addRunner(name, i);
   });
   $('closeGame').hidden = !next.host || next.closed;
+  $('closedNotice').hidden = !next.closed;
+  $('restartGame').hidden = !next.host || next.participants.length < 3 || !(next.closed || raceEnded);
   if (next.closed) {
     $('join').hidden = true;
     $('invite').hidden = true;
@@ -94,7 +120,6 @@ function render(next) {
     $('raceSignal').textContent = '게임 종료';
     $('lanes').classList.remove('running');
     next.revealed.forEach((_, index) => announceFinish(index));
-    stopped = true;
     return;
   }
   if (!running) {
@@ -144,6 +169,7 @@ function animate(now) {
     const time = Math.max(0,elapsed-countdownLength);
     showFinishLine(elapsed);
     raceEnded = displayed === 3;
+    if (raceEnded && state.host) $('restartGame').hidden = false;
     const countdown = elapsed < countdownLength;
     const signal = raceEnded ? '경주 종료' : countdown ? `출발까지 ${Math.ceil((countdownLength-elapsed)/1000)}초` : time < raceLength ? `경주 중 · ${Math.min(20,Math.ceil((raceLength-time)/1000))}초` : '결승선 진입';
     if ($('raceSignal').textContent !== signal) $('raceSignal').textContent = signal;
@@ -167,7 +193,7 @@ function animate(now) {
       if (img.src !== frame) img.src = frame;
     });
   }
-  if (!raceEnded && !(stopped && state?.elapsed == null)) requestAnimationFrame(animate);
+  if (!raceEnded && !(stopped && state?.elapsed == null)) animationFrame = requestAnimationFrame(animate);
 }
 
 async function poll() {
@@ -183,7 +209,7 @@ async function poll() {
       return;
     }
   }
-  if (!stopped) setTimeout(poll, raceEnded ? 3000 : state?.elapsed != null ? 430 : 1250);
+  if (!stopped) setTimeout(poll, (raceEnded || state?.closed) ? 1500 : state?.elapsed != null ? 430 : 1250);
 }
 
 async function action(button, operation) {
@@ -216,6 +242,11 @@ $('closeGame').addEventListener('click', () => {
     action($('closeGame'), async () => render(await api('/close','POST')));
   }
 });
+$('restartGame').addEventListener('click', () => {
+  if (confirm('현재 참가자 그대로 새 경주를 시작할까요?')) {
+    action($('restartGame'), async () => render(await api('/restart','POST',{round:state.round})));
+  }
+});
 $('copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('link').value);
@@ -229,7 +260,6 @@ if (room) {
   $('roomPanel').hidden = false;
   $('link').value = `${location.origin}/?room=${encodeURIComponent(room)}`;
   poll();
-  requestAnimationFrame(animate);
 }
 
 const fullscreen = $('fullscreen');
