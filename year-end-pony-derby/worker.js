@@ -1,4 +1,5 @@
 const REVEALS = [7600, 9900, 12200];
+const PRIZES = ['실장님의 사랑', '그룹장님의 사랑', '대표님의 사랑'];
 const lifetime = 48 * 60 * 60 * 1000;
 const token = () => crypto.randomUUID().replaceAll('-', '');
 const tokenPattern = /^[a-f0-9]{32}$/;
@@ -22,12 +23,14 @@ function snapshot(room, viewer, host) {
   const elapsed = room.started === null ? null : now - room.started;
   const roster = JSON.parse(room.roster);
   const winners = room.winners ? JSON.parse(room.winners) : [];
+  const revealed = winners.filter((_, index) => elapsed >= REVEALS[index]);
   return {
     participants: roster.map(({name}) => name),
     joined: roster.some(entry => entry.id === viewer),
     host: room.host === host,
     elapsed,
-    revealed: winners.filter((_, index) => elapsed >= REVEALS[index])
+    revealed,
+    revealedPrizes: PRIZES.slice(0, revealed.length)
   };
 }
 
