@@ -98,7 +98,11 @@ function render(next) {
     }
   });
   const running = next.elapsed !== null;
-  $('join').hidden = next.joined || running;
+  const showEntry = !(next.joined || running || next.closed || next.host);
+  $('home').hidden = !showEntry;
+  $('roomPanel').hidden = showEntry;
+  $('joinButton').disabled = false;
+  $('entryStatus').textContent = '';
   $('hostControls').hidden = !next.host;
   $('start').hidden = !next.host || running;
   $('start').disabled = busy || next.participants.length < 3;
@@ -112,7 +116,6 @@ function render(next) {
   $('closedNotice').hidden = !next.closed;
   $('restartGame').hidden = !next.host || next.participants.length < 3 || !(next.closed || raceEnded);
   if (next.closed) {
-    $('join').hidden = true;
     $('invite').hidden = true;
     $('start').hidden = true;
     $('closedNotice').hidden = false;
@@ -203,8 +206,10 @@ async function poll() {
     $('connection').textContent = '';
   } catch (error) {
     $('connection').textContent = error.status === 404 ? error.message : '연결을 다시 시도하고 있어요.';
+    if (!$('home').hidden) $('entryStatus').textContent = $('connection').textContent;
     if (error.status === 404) {
       stopped = true;
+      $('entryStatus').textContent = error.message;
       $('raceStatus').textContent = '입장할 수 없는 방입니다.';
       return;
     }
@@ -227,14 +232,36 @@ async function action(button, operation) {
   }
 }
 
-$('create').addEventListener('click', () => action($('create'), async () => {
-  const created = await api('', 'POST');
-  storage.setItem(`derby-host-${created.id}`, created.host);
-  location.assign(`/?room=${created.id}`);
-}));
+let pendingRoom;
 $('join').addEventListener('submit', event => {
   event.preventDefault();
-  action($('joinButton'), async () => render(await api('/join', 'POST', {name:$('name').value})));
+  action($('joinButton'), async () => {
+    const name = $('name').value.trim();
+    if (!name) {
+      message('이름을 입력해 주세요.');
+      return;
+    }
+    if (room) {
+      render(await api('/join', 'POST', {name}));
+      return;
+    }
+    if (!pendingRoom) {
+      const created = await api('', 'POST');
+      pendingRoom = {...created, viewer:newViewer()};
+      storage.setItem(`derby-host-${created.id}`, created.host);
+      storage.setItem(`derby-viewer-${created.id}`, pendingRoom.viewer);
+    }
+    const response = await fetch(`/api/rooms/${pendingRoom.id}/join`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Derby-Viewer':pendingRoom.viewer,'X-Derby-Host':pendingRoom.host},
+      body:JSON.stringify({name})
+    });
+    if (!response.ok) {
+      const result = await response.json();
+      throw Object.assign(new Error(result.error), {status:response.status});
+    }
+    location.assign(`/?room=${pendingRoom.id}`);
+  });
 });
 $('start').addEventListener('click', () => action($('start'), async () => render(await api('/start','POST'))));
 $('closeGame').addEventListener('click', () => {
@@ -256,8 +283,9 @@ $('copy').addEventListener('click', async () => {
   }
 });
 if (room) {
-  $('home').hidden = true;
-  $('roomPanel').hidden = false;
+  $('joinButton').textContent = '입장하기';
+  $('joinButton').disabled = true;
+  $('entryStatus').textContent = '초대 링크 확인 중…';
   $('link').value = `${location.origin}/?room=${encodeURIComponent(room)}`;
   poll();
 }
