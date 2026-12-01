@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>송년 조랑말 더비</title>
+<style>
+:root{color-scheme:light;--ink:#263f36;--green:#235343;--cream:#fff9ed;--line:#dfd8c6;--red:#a93426}
+*{box-sizing:border-box}body{margin:0;background:#f6efdf;color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}main{max-width:1480px;margin:auto;padding:22px clamp(14px,4vw,60px) 36px}
+header,.actions,.board-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:14px;border-bottom:1px solid #c6c7ad}.brand{font-weight:900;letter-spacing:.12em;font-size:13px}button{font:inherit;font-weight:800;color:var(--ink);background:var(--cream);border:1px solid #9cae9e;border-radius:8px;padding:9px 14px;cursor:pointer}button:focus-visible,textarea:focus-visible{outline:3px solid #a93426;outline-offset:3px}button:disabled{opacity:.48;cursor:default}.primary{background:var(--green);color:white;border-color:var(--green)}
+.hero{min-height:172px;position:relative;overflow:hidden;margin:18px 0 14px;padding:19px clamp(20px,4vw,52px);background:#204e3e;color:#fff6dc;border-radius:20px;display:flex;align-items:center;justify-content:space-between;gap:10px}.hero::after{content:"";position:absolute;inset:auto 0 0;height:8px;background:repeating-linear-gradient(90deg,#c46749 0 18px,#f2d391 18px 36px);opacity:.85}.hero h1{font-size:clamp(30px,5vw,62px);letter-spacing:-.08em;margin:0 0 6px;line-height:1.12}.hero p{margin:0;color:#f8dda8;font-size:clamp(13px,1.5vw,16px)}.hero img{width:clamp(82px,20vw,210px);image-rendering:pixelated;transform:rotate(-5deg);flex:none}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:14px}.prize{padding:11px clamp(8px,2vw,24px);border:1px solid var(--line);border-radius:12px;background:var(--cream);min-width:0;min-height:82px}.prize span{display:block;color:#5b5a4d;font-size:13px;font-weight:800}.prize strong{display:block;margin-top:4px;font-size:clamp(16px,2.5vw,34px);overflow-wrap:anywhere}.prize.revealed{background:#fee3a0;border-color:#bca15e}.prize:last-child.revealed{background:#a93426;color:white}.prize:last-child.revealed span{color:#fff0ce}
+.board,.setup{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:13px 15px}.board-head{margin-bottom:10px}h2{margin:0;font-size:19px}.board-head p{margin:0}.lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 8px}.lane{height:31px;display:flex;align-items:center;gap:5px;background:#efead8;border:1px solid transparent;border-radius:6px;padding:0 4px;min-width:0}.lane strong{font-size:12px;flex:0 0 46%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.lane.won{background:#ffe7a1;border-color:#b89648}.track{height:25px;position:relative;flex:1;min-width:25px;background:linear-gradient(transparent 78%,#c2af83 78% 84%,transparent 84%);border-right:3px dotted #8e7959}.runner{position:absolute;left:0;top:0;width:30px;height:25px;object-fit:contain;image-rendering:pixelated}.running .runner{animation:gallop .26s infinite alternate ease-in-out}@keyframes gallop{to{translate:0 -3px;rotate:-5deg}}
+.setup{margin-top:14px}.setup label{font-weight:800;display:block;margin-bottom:6px}.setup p{margin:6px 0;font-size:13px}.setup textarea{display:block;width:100%;min-height:88px;border:1px solid #9cae9e;border-radius:8px;padding:8px 10px;font:inherit;background:#fffdf7;color:var(--ink);resize:vertical}.setup .actions{margin-top:8px}.error{color:var(--red);font-weight:800}.empty{grid-column:1/-1;margin:14px 0;text-align:center}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}small{color:#505d50}
+@media(max-width:950px){.lanes{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:650px){.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{min-height:126px}.hero h1{letter-spacing:-.07em}.actions button{font-size:14px}.lane strong{font-size:11px}}@media(prefers-reduced-motion:reduce){.running .runner{animation:none}}
+
+.lobby{margin:16px 0}.lobby p{margin:8px 0 14px}.invite{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.invite label{flex:1;min-width:210px}.lobby label{display:block;font-weight:800}.lobby input{display:block;width:100%;font:inherit;padding:9px;border:1px solid #9cae9e;border-radius:8px;margin-top:4px;background:#fffdf7;color:var(--ink)}.lobby input:focus-visible{outline:3px solid #a93426;outline-offset:3px}.lobby form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.lobby form label{flex:1;min-width:170px}.lobby .error{margin:10px 0}.board-status{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap}.board-status span{font-weight:800}.connection{color:#a93426}.home-link{color:inherit;font-weight:900;text-decoration:none}.prize.revealed strong{animation:pop .3s ease-out}@keyframes pop{from{opacity:.5;transform:scale(.94)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.prize.revealed strong{animation:none}}
+</style>
+<main>
+<header><a href="/" class="home-link">송년회 경품 추첨</a><button id="fullscreen" type="button">전체화면</button></header>
+<section class="hero"><div><h1>송년 조랑말 더비</h1><p>함께 달리고, 3등부터 차례로 공개합니다.</p></div><img id="mascot" alt=""></section>
+<section class="board lobby" id="home">
+  <h2>경주 방 만들기</h2><p>방을 만든 뒤 초대 링크를 공유하세요. 참가자는 각자 이름을 입력해 입장할 수 있어요.</p>
+  <button id="create" class="primary" type="button">방 만들기</button>
+</section>
+<div id="roomPanel" hidden>
+  <section class="podium" aria-label="당첨 순위">
+  <div class="prize"><span>3등</span><strong>공개 대기</strong></div>
+  <div class="prize"><span>2등</span><strong>공개 대기</strong></div>
+  <div class="prize"><span>1등</span><strong>공개 대기</strong></div>
+</section>
+<div id="announcement" class="sr" role="status" aria-live="polite"></div>
+
+  <section class="board" aria-labelledby="trackHeading">
+    <div class="board-head"><div><div class="board-status"><h2 id="trackHeading">경주 트랙</h2><span id="count"></span></div><p id="raceStatus">방에 연결하고 있어요.</p></div><button id="start" class="primary" type="button" hidden>경주 시작</button></div>
+    <div id="lanes" class="lanes"><p id="empty" class="empty">참가자를 기다리고 있어요.</p></div>
+  </section>
+  <div class="board lobby" id="hostControls" hidden>
+    <h2>방장 화면</h2><div class="invite" id="invite" hidden><label for="link">참가자 초대 링크<input id="link" type="url" readonly></label><button id="copy" type="button">링크 복사</button></div>
+    <p>참가자 3명 이상이 입장하면 시작할 수 있어요. 방은 만든 뒤 48시간 동안 열립니다.</p>
+  </div>
+  <form class="board lobby" id="join" hidden>
+    <label for="name">참가자 이름<input id="name" required maxlength="30" placeholder="예: 김지수 (디자인팀)" autocomplete="off"></label>
+    <button id="joinButton" class="primary" type="submit">입장하기</button>
+  </form>
+  <p id="connection" class="connection" role="status"></p>
+</div>
+<p id="error" class="error" role="alert" hidden></p>
+</main>
+<script>
+function pony(coat, mane, blanket) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 48;
+  canvas.height = 34;
+  const ctx = canvas.getContext('2d');
+  function shape(color, points) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    points.slice(1).forEach(point => ctx.lineTo(...point));
+    ctx.closePath();
+    ctx.fill();
+  }
+  function block(color, x, y, width, height) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+  shape(mane, [[12,15],[7,13],[3,17],[1,26],[6,24],[10,19],[15,20]]);
+  shape(mane, [[26,16],[29,7],[34,5],[39,9],[35,21]]);
+  shape(coat, [[10,17],[14,14],[26,15],[31,11],[32,5],[35,8],[38,3],[40,9],[43,11],[43,14],[47,16],[47,21],[43,23],[36,21],[32,26],[25,27],[22,25],[16,25],[13,27],[9,23]]);
+  shape(coat, [[12,23],[17,24],[15,29],[18,32],[14,34],[10,30]]);
+  shape(coat, [[26,23],[32,23],[33,28],[38,30],[37,33],[30,31]]);
+  block(mane, 14,31,4,2);
+  block(mane, 35,30,4,3);
+  block(blanket, 15,15,10,8);
+  block('#fff0c7',17,16,6,2);
+  block('#243b32',39,12,2,2);
+  block('#f6b393',41,18,5,3);
+  return canvas.toDataURL();
+}
+
+const sprites = [
+  pony('#df9a5d','#58392b','#7faca0'),
+  pony('#edc483','#86583a','#b64734'),
+  pony('#e9e0ce','#716659','#315e80'),
+  pony('#ae6248','#502f34','#efd193'),
+  pony('#c6a4ae','#594254','#337362')
+];
+
+document.getElementById('mascot').src = sprites[1];
+/* CLIENT */
+</script>
+</html>
